@@ -1,0 +1,6 @@
+@CitizenRegistryApi_HostAddress = http://localhost:5145
+
+GET {{CitizenRegistryApi_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
