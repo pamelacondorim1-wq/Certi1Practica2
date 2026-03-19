@@ -28,86 +28,121 @@ public class CitizenController : ControllerBase
     [HttpGet]
     public ActionResult<List<Citizen>> GetAll()
     {
-        var citizens = CsvHelper.ReadCitizens(_csvPath);
-        return Ok(citizens);
+        try
+        {
+            var citizens = CsvHelper.ReadCitizens(_csvPath);
+            return Ok(citizens);
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, $"Ocurrió un error al obtener los ciudadanos: {ex.Message}");
+        }
     }
 
     [HttpGet("{ci}")]
     public ActionResult<Citizen> GetByCi(string ci)
     {
-        var citizens = CsvHelper.ReadCitizens(_csvPath);
-        var citizen = citizens.Find(c => c.CI == ci);
-
-        if (citizen == null)
+        try
         {
-            return NotFound("Ciudadano no encontrado.");
-        }
+            var citizens = CsvHelper.ReadCitizens(_csvPath);
+            var citizen = citizens.Find(c => c.CI == ci);
 
-        return Ok(citizen);
+            if (citizen == null)
+            {
+                return NotFound("Ciudadano no encontrado.");
+            }
+
+            return Ok(citizen);
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, $"Ocurrió un error al buscar el ciudadano: {ex.Message}");
+        }
     }
 
     [HttpPost]
     public async Task<ActionResult<Citizen>> Create([FromBody] CreateCitizenDto data)
     {
-        var citizens = CsvHelper.ReadCitizens(_csvPath);
-
-        var existingCitizen = citizens.Find(c => c.CI == data.CI);
-
-        if (existingCitizen != null)
+        try
         {
-            return BadRequest("Ya existe un ciudadano con ese CI.");
+            var citizens = CsvHelper.ReadCitizens(_csvPath);
+
+            var existingCitizen = citizens.Find(c => c.CI == data.CI);
+
+            if (existingCitizen != null)
+            {
+                return BadRequest("Ya existe un ciudadano con ese CI.");
+            }
+
+            var personalAssetService = new PersonalAssetService(_configuration);
+
+            var citizen = new Citizen
+            {
+                FirstName = data.FirstName,
+                LastName = data.LastName,
+                CI = data.CI,
+                BloodGroup = BloodGroupHelper.GetRandomBloodGroup(),
+                PersonalAsset = await personalAssetService.GetRandomAssetNameAsync()
+            };
+
+            citizens.Add(citizen);
+            CsvHelper.WriteCitizens(_csvPath, citizens);
+
+            return Ok(citizen);
         }
-
-        var personalAssetService = new PersonalAssetService(_configuration);
-
-        var citizen = new Citizen
+        catch (Exception ex)
         {
-            FirstName = data.FirstName,
-            LastName = data.LastName,
-            CI = data.CI,
-            BloodGroup = BloodGroupHelper.GetRandomBloodGroup(),
-            PersonalAsset = await personalAssetService.GetRandomAssetNameAsync()
-        };
-
-        citizens.Add(citizen);
-        CsvHelper.WriteCitizens(_csvPath, citizens);
-
-        return Ok(citizen);
+            return StatusCode(500, $"Ocurrió un error al crear el ciudadano: {ex.Message}");
+        }
     }
 
     [HttpPut("{ci}")]
     public ActionResult<Citizen> Update(string ci, [FromBody] UpdateCitizenDto data)
     {
-        var citizens = CsvHelper.ReadCitizens(_csvPath);
-        var citizen = citizens.Find(c => c.CI == ci);
-
-        if (citizen == null)
+        try
         {
-            return NotFound("Ciudadano no encontrado.");
+            var citizens = CsvHelper.ReadCitizens(_csvPath);
+            var citizen = citizens.Find(c => c.CI == ci);
+
+            if (citizen == null)
+            {
+                return NotFound("Ciudadano no encontrado.");
+            }
+
+            citizen.FirstName = data.FirstName;
+            citizen.LastName = data.LastName;
+
+            CsvHelper.WriteCitizens(_csvPath, citizens);
+
+            return Ok(citizen);
         }
-
-        citizen.FirstName = data.FirstName;
-        citizen.LastName = data.LastName;
-
-        CsvHelper.WriteCitizens(_csvPath, citizens);
-
-        return Ok(citizen);
+        catch (Exception ex)
+        {
+            return StatusCode(500, $"Ocurrió un error al actualizar el ciudadano: {ex.Message}");
+        }
     }
 
     [HttpDelete("{ci}")]
     public ActionResult<Citizen> Delete(string ci)
     {
-        var citizens = CsvHelper.ReadCitizens(_csvPath);
-        var citizen = citizens.Find(c => c.CI == ci);
-
-        if (citizen == null)
+        try
         {
-            return NotFound("Ciudadano no encontrado.");
+            var citizens = CsvHelper.ReadCitizens(_csvPath);
+            var citizen = citizens.Find(c => c.CI == ci);
+
+            if (citizen == null)
+            {
+                return NotFound("Ciudadano no encontrado.");
+            }
+
+            citizens.Remove(citizen);
+            CsvHelper.WriteCitizens(_csvPath, citizens);
+
+            return Ok(citizen);
         }
-
-        citizens.Remove(citizen);
-        CsvHelper.WriteCitizens(_csvPath, citizens);
-
-        return Ok(citizen);
+        catch (Exception ex)
+        {
+            return StatusCode(500, $"Ocurrió un error al eliminar el ciudadano: {ex.Message}");
+        }
     }
 }
