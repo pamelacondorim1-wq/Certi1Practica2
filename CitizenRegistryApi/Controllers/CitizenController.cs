@@ -3,6 +3,7 @@ using CitizenRegistryApi.Models;
 using CitizenRegistryApi.Services;
 using CitizenRegistryApi.Utils;
 using Microsoft.AspNetCore.Mvc;
+using Serilog;
 
 namespace CitizenRegistryApi.Controllers;
 
@@ -31,10 +32,12 @@ public class CitizenController : ControllerBase
         try
         {
             var citizens = CsvHelper.ReadCitizens(_csvPath);
+            Log.Information("Se obtuvieron {Cantidad} ciudadanos.", citizens.Count);
             return Ok(citizens);
         }
         catch (Exception ex)
         {
+            Log.Error(ex, "Ocurrió un error al obtener los ciudadanos.");
             return StatusCode(500, $"Ocurrió un error al obtener los ciudadanos: {ex.Message}");
         }
     }
@@ -49,13 +52,16 @@ public class CitizenController : ControllerBase
 
             if (citizen == null)
             {
+                Log.Warning("No se encontró un ciudadano con CI {CI}.", ci);
                 return NotFound("Ciudadano no encontrado.");
             }
 
+            Log.Information("Se obtuvo el ciudadano con CI {CI}.", ci);
             return Ok(citizen);
         }
         catch (Exception ex)
         {
+            Log.Error(ex, "Ocurrió un error al buscar el ciudadano con CI {CI}.", ci);
             return StatusCode(500, $"Ocurrió un error al buscar el ciudadano: {ex.Message}");
         }
     }
@@ -66,11 +72,11 @@ public class CitizenController : ControllerBase
         try
         {
             var citizens = CsvHelper.ReadCitizens(_csvPath);
-
             var existingCitizen = citizens.Find(c => c.CI == data.CI);
 
             if (existingCitizen != null)
             {
+                Log.Warning("Intento de crear ciudadano duplicado con CI {CI}.", data.CI);
                 return BadRequest("Ya existe un ciudadano con ese CI.");
             }
 
@@ -88,10 +94,18 @@ public class CitizenController : ControllerBase
             citizens.Add(citizen);
             CsvHelper.WriteCitizens(_csvPath, citizens);
 
+            Log.Information(
+                "Se creó un ciudadano con CI {CI}, grupo sanguíneo {BloodGroup} y activo personal {PersonalAsset}.",
+                citizen.CI,
+                citizen.BloodGroup,
+                citizen.PersonalAsset
+            );
+
             return Ok(citizen);
         }
         catch (Exception ex)
         {
+            Log.Error(ex, "Ocurrió un error al crear el ciudadano con CI {CI}.", data.CI);
             return StatusCode(500, $"Ocurrió un error al crear el ciudadano: {ex.Message}");
         }
     }
@@ -106,6 +120,7 @@ public class CitizenController : ControllerBase
 
             if (citizen == null)
             {
+                Log.Warning("No se encontró un ciudadano para actualizar con CI {CI}.", ci);
                 return NotFound("Ciudadano no encontrado.");
             }
 
@@ -114,10 +129,13 @@ public class CitizenController : ControllerBase
 
             CsvHelper.WriteCitizens(_csvPath, citizens);
 
+            Log.Information("Se actualizó el ciudadano con CI {CI}.", ci);
+
             return Ok(citizen);
         }
         catch (Exception ex)
         {
+            Log.Error(ex, "Ocurrió un error al actualizar el ciudadano con CI {CI}.", ci);
             return StatusCode(500, $"Ocurrió un error al actualizar el ciudadano: {ex.Message}");
         }
     }
@@ -132,16 +150,20 @@ public class CitizenController : ControllerBase
 
             if (citizen == null)
             {
+                Log.Warning("No se encontró un ciudadano para eliminar con CI {CI}.", ci);
                 return NotFound("Ciudadano no encontrado.");
             }
 
             citizens.Remove(citizen);
             CsvHelper.WriteCitizens(_csvPath, citizens);
 
+            Log.Information("Se eliminó el ciudadano con CI {CI}.", ci);
+
             return Ok(citizen);
         }
         catch (Exception ex)
         {
+            Log.Error(ex, "Ocurrió un error al eliminar el ciudadano con CI {CI}.", ci);
             return StatusCode(500, $"Ocurrió un error al eliminar el ciudadano: {ex.Message}");
         }
     }
