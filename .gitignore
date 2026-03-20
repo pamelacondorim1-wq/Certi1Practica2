@@ -6,3 +6,4 @@ obj/
 ._*
 *.user
 *.suo
+Logs/
